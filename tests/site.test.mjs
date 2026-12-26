@@ -29,7 +29,7 @@ function localTarget(pagePath, value) {
   return clean.endsWith('/') ? join(target, 'index.html') : target;
 }
 
-test('header-capable production policy protects every public response', () => {
+test('header policy is retained for hosting that supports custom headers', () => {
   const config = JSON.parse(read('vercel.json'));
   const headers = Object.fromEntries(config.headers[0].headers.map((header) => [
     header.key, header.value,
@@ -51,13 +51,14 @@ test('header-capable production policy protects every public response', () => {
   }
 });
 
-test('homepage leads directly with Ludic Pulse', () => {
+test('the homepage represents the consulting company without promoting the app', () => {
   const html = read('index.html');
-  const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? '';
-  assert.match(main, /Every drive\. Every charge\. Anytime\./);
-  assert.match(html, /Ludic Pulse/);
-  assert.doesNotMatch(main, /Ludic Hub|Products/);
-  assert.match(html, /not affiliated with, endorsed by, or sponsored by Tesla/);
+  assert.match(html, /Ludic Technologies \| AI Consulting/);
+  assert.match(html, /<h1>AI consulting/);
+  assert.match(html, /Get in touch/);
+  assert.doesNotMatch(html, /Ludic Pulse|Tesla|noindex|custom software|href="\/(?:pulse|beta|teaser|hub)\//i);
+  assert.match(read('sitemap.xml'), /<loc>https:\/\/ludicpulse\.com\/<\/loc>/);
+  assert.doesNotMatch(read('sitemap.xml'), /\/pulse\//);
 });
 
 test('Pulse route remains available without duplicate homepage messaging', () => {
@@ -65,7 +66,9 @@ test('Pulse route remains available without duplicate homepage messaging', () =>
   assert.match(html, /Every drive\. Every charge\. Anytime\./);
   assert.match(html, /Tesla’s authorization flow/);
   assert.match(html, /Shared ETA/);
-  assert.match(html, /href="\/" aria-current="page">Pulse/);
+  assert.ok(html.includes('href="/pulse/" aria-current="page">Pulse'));
+  assert.match(html, /<meta name="robots" content="noindex">/);
+  assert.match(html, /not affiliated with, endorsed by, or sponsored by Tesla/);
   assert.doesNotMatch(html, /Free US beta|hardware/i);
 });
 
@@ -96,7 +99,7 @@ test('brand system uses the locked colors and exact approved wordmark asset', ()
 });
 
 test('Pulse walkthroughs reference current captures with proportional rendering', () => {
-  const html = read('index.html');
+  const html = read('pulse/index.html');
   for (const filename of [
   "car-overview.png",
   "car-controls.png",
@@ -131,7 +134,8 @@ test('all public pages include baseline accessibility structure', () => {
     assert.match(html, /<html lang="en">/, pagePath);
     assert.match(html, /class="skip-link" href="#main"/, pagePath);
     assert.match(html, /<main id="main"[^>]*tabindex="-1"/, pagePath);
-    assert.match(html, /aria-label="Main navigation"/, pagePath);
+    if (pagePath === 'index.html') assert.match(html, /<a id="contact"[^>]+href="mailto:/);
+    else assert.match(html, /aria-label="Main navigation"/, pagePath);
     assert.equal((html.match(/<h1\b/g) ?? []).length, 1, pagePath);
     for (const image of html.match(/<img\b[^>]*>/g) ?? []) {
       assert.match(image, /\balt="[^"]*"/, `${pagePath}: ${image}`);
@@ -176,26 +180,25 @@ test('legal, support, beta, Tesla, and Shared ETA routes remain present', () => 
   }
 });
 
-test('anonymous analytics covers marketing pages but never sensitive public flows', () => {
-  for (const pagePath of pagePaths) {
-    assert.match(read(pagePath), /src="\/analytics\.js\?v=20260901-pageview-v1"/, pagePath);
+test('GitHub Pages works without analytics and preserves referrer protections', () => {
+  for (const pagePath of [...pagePaths, 'eta/index.html', 'auth/tesla/callback/index.html']) {
+    assert.doesNotMatch(read(pagePath), /analytics\.js|_vercel\/insights/i, pagePath);
   }
   for (const pagePath of ['eta/index.html', 'auth/tesla/callback/index.html']) {
-    assert.doesNotMatch(read(pagePath), /analytics\.js|vercel\/insights/i, pagePath);
+    assert.ok(read(pagePath).includes('name="referrer" content="no-referrer"'));
+    assert.ok(read(pagePath).includes('http-equiv="Content-Security-Policy"'));
   }
-  const script = read('analytics.js');
-  assert.match(script, /\/_vercel\/insights\/script\.js/);
-  assert.match(script, /'localhost', '127\.0\.0\.1', '::1'/);
-  assert.doesNotMatch(script, /email|formData|localStorage|sessionStorage|cookie/i);
 });
 
-test('launch and conversion paths are measurable without custom events', () => {
+test('legacy teaser and signup routes stay with the app', () => {
+  assert.ok(read('teaser/index.html').includes('content="0; url=/pulse/"'));
+  assert.ok(read('teaser/index.html').includes('content="noindex"'));
   const config = JSON.parse(read('vercel.json'));
   assert.deepEqual(config.redirects, [{
     source: '/teaser', destination: '/teaser/', permanent: false,
   }]);
   assert.deepEqual(config.rewrites, [{
-    source: '/teaser/', destination: '/index.html',
+    source: '/teaser/', destination: '/pulse/index.html',
   }]);
   assert.match(read('site.js'), /window\.location\.assign\('\/beta\/thanks\/'\)/);
 });

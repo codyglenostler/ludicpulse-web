@@ -70,7 +70,7 @@ test('mobile navigation restores its opening scroll position when dismissed', ()
 
 test('named visual groups use supported semantic elements', () => {
   assert.doesNotMatch(read('index.html'), /<figure class="hero-mark|(?:icon|favicon)\.png/);
-  assert.match(read('index.html'), /<figure class="pulse-carousel[^>]*aria-roledescription="carousel"/);
+  assert.match(read('pulse/index.html'), /<figure class="pulse-carousel[^>]*aria-roledescription="carousel"/);
   assert.match(read('pulse/index.html'), /<figcaption/);
   assert.match(read('hub/index.html'), /<figure class="hub-phone-preview reveal" aria-hidden="true">/);
   for (const pagePath of pagePaths) {
@@ -133,7 +133,12 @@ test('desktop footer stays compact with navigation on one row', () => {
   for (const pagePath of pagePaths) {
     const footer = read(pagePath).match(/<footer class="site-footer"[\s\S]*?<\/footer>/)?.[0] ?? '';
     assert.match(footer, /class="footer-brand"/, pagePath);
-    assert.match(footer, /class="footer-content"/, pagePath);
+    if (pagePath === 'index.html') {
+      assert.match(footer, /<address class="mailbox">/);
+      assert.doesNotMatch(footer, /<nav/);
+    } else {
+      assert.match(footer, /class="footer-content"/, pagePath);
+    }
   }
   assert.match(css, /\.site-footer \{[^}]*padding: 32px 0;/);
   assert.match(css, /\.footer-shell nav \{[^}]*display: flex;[^}]*flex-wrap: nowrap;[^}]*justify-content: flex-end;/);
@@ -148,6 +153,6 @@ test('screen carousel pauses for users and respects reduced motion', () => {
   assert.match(script, /setAttribute\('aria-current'/);
   assert.match(css, /\.carousel-caption \{[^}]*place-items: center;[^}]*text-align: center;/);
   assert.match(css, /\.carousel-position \{[^}]*justify-items: center;[^}]*gap: 8px;/);
-  const carousel = read('index.html').match(/<figure class="pulse-carousel[\s\S]*?<\/figure>/)?.[0] ?? '';
+  const carousel = read('pulse/index.html').match(/<figure class="pulse-carousel[\s\S]*?<\/figure>/)?.[0] ?? '';
   assert.match(carousel, /class="carousel-dots"[\s\S]*class="carousel-count" data-screen-count/);
 });

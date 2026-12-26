@@ -6,8 +6,8 @@ import test from 'node:test';
 const root = resolve(import.meta.dirname, '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 
-test('homepage exposes beta access in the header and introduction', () => {
-  const html = read('index.html');
+test('the Pulse page exposes beta access in the header and introduction', () => {
+  const html = read('pulse/index.html');
   assert.match(html, /class="nav-beta" href="\/beta\/"/);
   const hero = html.match(/<main\b[^>]*>\s*<section\b[\s\S]*?<\/section>/)?.[0] ?? '';
   assert.match(hero, /<a class="button button-primary" href="\/beta\/">Join the private beta<\/a>/);
@@ -48,6 +48,8 @@ test('beta form uses the owned endpoint and explains the narrow data use', () =>
 test('privacy policy discloses the beta notification email processor', () => {
   const privacy = read('privacy/index.html');
   assert.match(privacy, /<strong>Resend<\/strong>/);
+  assert.ok(privacy.includes('<strong>GitHub Pages</strong>'));
+  assert.ok(privacy.includes('visitor IP addresses for security'));
   assert.match(privacy, /<strong>Vercel<\/strong>/);
   assert.match(privacy, /cookie-free aggregate Web Analytics/);
   assert.match(privacy, /Analytics is not loaded on Shared ETA recipient views/);
@@ -67,10 +69,10 @@ test('beta behavior sends only the two requested fields and handles every state'
   assert.doesNotMatch(script, /phone|vin|vehicle|company|newsletter|analytics/i);
 });
 
-test('successful signup has a dedicated anonymous conversion page', () => {
+test('successful signup has a dedicated unlisted confirmation page', () => {
   const html = read('beta/thanks/index.html');
   assert.match(html, /<meta name="robots" content="noindex">/);
   assert.match(html, /<h1 id="thanks-title">You're on the list\.<\/h1>/);
   assert.match(html, /We received your request/);
-  assert.match(html, /src="\/analytics\.js\?v=20260901-pageview-v1"/);
+  assert.doesNotMatch(html, /analytics\.js/);
 });

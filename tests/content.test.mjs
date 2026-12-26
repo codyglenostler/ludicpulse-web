@@ -82,7 +82,7 @@ function wordCount(html) {
 }
 
 test('Pulse introduces three overview screens and tab walkthroughs', () => {
-  const main = mainMarkup(read('index.html'));
+  const main = mainMarkup(read('pulse/index.html'));
   assert.match(main, /Every drive\. Every charge\. Anytime\./);
   for (const area of ['car', 'charging', 'drives']) {
     assert.match(main, new RegExp('href="#' + area + '"'));
@@ -104,7 +104,7 @@ test('Pulse introduces three overview screens and tab walkthroughs', () => {
 });
 
 test('Pulse workflow copy preserves cost, location and correction boundaries', () => {
-  const main = mainMarkup(read('index.html'));
+  const main = mainMarkup(read('pulse/index.html'));
   for (const disclosure of ['Unknown prices stay unknown', 'Tesla bills, entered amounts and estimates',
     'last known', 'Anyone with the link can view your live location', 'after four hours',
     'explicitly save corrections', 'Estimated capacity', 'without routes or exact locations',
@@ -113,15 +113,25 @@ test('Pulse workflow copy preserves cost, location and correction boundaries', (
 });
 
 test('Pulse links its accurate phone and cloud privacy explanation', () => {
-  const main = mainMarkup(read('index.html'));
+  const main = mainMarkup(read('pulse/index.html'));
   assert.match(main, /stored on your phone and in cloud services/);
   assert.match(main, /href="\/privacy\/">Read how your data is handled/);
   assert.doesNotMatch(main, /personal data is stored locally for data privacy and integrity/);
   assert.match(main, /Exact route history stays off until you enable it/);
 });
 
-test('legacy Pulse route mirrors the root landing page', () => {
-  assert.equal(read('pulse/index.html'), read('index.html'));
+test('the company and Pulse have distinct destinations and link previews', () => {
+  const home = read('index.html');
+  const app = read('pulse/index.html');
+  for (const [page, path, image] of [[home, '/', 'assets/company/overview.jpg'], [app, '/pulse/', 'social-card.png']]) {
+    const url = 'https://ludicpulse.com' + path;
+    assert.ok(page.includes('<link rel="canonical" href="' + url + '">'));
+    assert.ok(page.includes('property="og:url" content="' + url + '"'));
+    assert.ok(page.includes('property="og:image" content="https://ludicpulse.com/' + image + '"'));
+    const schema = JSON.parse(page.split('<script type="application/ld+json">')[1].split('</script>')[0]);
+    assert.equal(schema.url, url);
+    assert.equal(schema['@type'], path === '/' ? 'Organization' : 'SoftwareApplication');
+  }
 });
 
 test('Hub stays concise and distinguishes present direction from launch facts', () => {
@@ -155,12 +165,12 @@ test('legal pages keep their substantive disclosures without duplicated page CSS
   }
 });
 
-test('primary navigation contains only the three user destinations', () => {
-  for (const pagePath of ['index.html', 'pulse/index.html', 'hub/index.html', 'support/index.html', 'privacy/index.html', 'terms/index.html', 'beta/index.html']) {
+test('app navigation stays inside the product and support pages', () => {
+  for (const pagePath of ['pulse/index.html', 'beta/thanks/index.html', 'hub/index.html', 'support/index.html', 'privacy/index.html', 'terms/index.html', 'beta/index.html']) {
     const html = read(pagePath);
     const nav = html.match(/<nav id="site-nav"[\s\S]*?<\/nav>/)?.[0] ?? '';
     assert.equal((nav.match(/<a\b/g) ?? []).length, 3, pagePath);
-    assert.match(nav, /href="\/"[^>]*>Pulse/, pagePath);
+    assert.match(nav, /href="\/pulse\/"[^>]*>Pulse/, pagePath);
     assert.doesNotMatch(nav, /Why Ludic|principles/, pagePath);
   }
 });
